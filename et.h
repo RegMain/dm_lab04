@@ -1,28 +1,23 @@
 #pragma once
 
+#include <stdio.h>
+
+const int ET_MAX_AMOUNT_OF_SYMBOLS_IN_FILE = 5000;
+
 typedef enum {
-  ET_ERROR_GET_NODE_TYPE_NULL = 101,
-  ET_ERROR_GET_OPERAND_TYPE_NULL = 102,
-  ET_ERROR_GET_OPERAND_TYPE_WRONG_NODE = 103,
-  ET_ERROR_GET_OPERATION_NULL = 104,
-  ET_ERROR_GET_OPERATION_WRONG_NODE = 105,
-  ET_ERROR_GET_VALUE_NULL_ARGUMENT = 106,
-  ET_ERROR_GET_VALUE_WRONG_NODE = 107,
-  ET_ERROR_GET_VALUE_WRONG_OPERAND = 108,
-  ET_ERROR_GET_VARIABLE_NULL_ARGUMENT = 109,
-  ET_ERROR_GET_VARIABLE_WRONG_NODE = 110,
-  ET_ERROR_GET_VARIABLE_WRONG_OPERAND = 111,
-  ET_ERROR_CREATE_NULL_OUTPUT = 112,
-  ET_ERROR_CREATE_INVALID_NODE = 113,
-  ET_ERROR_CREATE_NO_MEMORY = 900,
-  ET_ERROR_COPY_NULL_OUTPUT = 114,
-  ET_ERROR_COPY_NO_MEMORY = 900,
-  ET_ERROR_PUSH_NULL_TREE = 115,
-  ET_ERROR_PUSH_NULL_SUBTREE = 116,
-  ET_ERROR_PUSH_OCCUPIED_CHILD = 117,
-  ET_ERROR_MAKE_CONSTANT_NULL_TREE = 118,
-  ET_ERROR_BUILD_NULL_ARGUMENT = 119,
-  ET_ERROR_BUILD_NO_MEMORY = 900
+  ET_OK = 0,
+  ET_ERROR_NULL_ARGUMENT,
+  ET_ERROR_EXPECTED_OPERAND,
+  ET_ERROR_EXPECTED_OPERATION,
+  ET_ERROR_EXPECTED_VALUE,
+  ET_ERROR_EXPECTED_VARIABLE,
+  ET_ERROR_INVALID_NODE,
+  ET_ERROR_OCCUPIED_CHILD,
+  ET_ERROR_SYNTAX,
+  ET_ERROR_NONFINITE_VALUE,
+  ET_ERROR_DIVISION_BY_ZERO,
+  ET_ERROR_NO_MEMORY,
+  ET_ERROR_WRONG_FILE
 } ET_ERROR;
 
 typedef enum {
@@ -74,8 +69,8 @@ typedef struct et {
 
 int et_is_correct_node(ET_NODE_TYPE type, et_node_value value);
 int et_get_node_type(et *node);
-ET_NODE_OPERAND_TYPE et_get_operand_type(et *node);
-ET_NODE_OPERATION et_get_operation(et *node);
+int et_get_operand_type(et *node);
+int et_get_operation(et *node);
 int et_is_value(et *node);
 int et_get_value(et *node, double *value);
 int et_get_variable(et *node, char **variable);
@@ -86,6 +81,8 @@ int et_create(et **tree, ET_NODE_TYPE type, et_node_value value);
 int et_push(et *tree, et *subtree, int is_left);
 
 int et_build_from_string(const char *str, et **tree);
+
+int et_build_from_file(FILE *file, et **tree);
 
 int et_delete(et *tree);
 
