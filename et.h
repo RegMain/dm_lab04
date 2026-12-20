@@ -1,23 +1,23 @@
 #pragma once
 
 #include <stdio.h>
-
-const int ET_MAX_AMOUNT_OF_SYMBOLS_IN_FILE = 5000;
+#include "trie.h"
 
 typedef enum {
   ET_OK = 0,
-  ET_ERROR_NULL_ARGUMENT,
-  ET_ERROR_EXPECTED_OPERAND,
-  ET_ERROR_EXPECTED_OPERATION,
-  ET_ERROR_EXPECTED_VALUE,
-  ET_ERROR_EXPECTED_VARIABLE,
-  ET_ERROR_INVALID_NODE,
-  ET_ERROR_OCCUPIED_CHILD,
-  ET_ERROR_SYNTAX,
-  ET_ERROR_NONFINITE_VALUE,
-  ET_ERROR_DIVISION_BY_ZERO,
-  ET_ERROR_NO_MEMORY,
-  ET_ERROR_WRONG_FILE
+  ET_ERROR_NULL_ARGUMENT = 1,
+  ET_ERROR_EXPECTED_OPERAND = 101,
+  ET_ERROR_EXPECTED_OPERATION = 102,
+  ET_ERROR_EXPECTED_VALUE = 103,
+  ET_ERROR_EXPECTED_VARIABLE = 104,
+  ET_ERROR_INVALID_NODE = 105,
+  ET_ERROR_OCCUPIED_CHILD = 106,
+  ET_ERROR_SYNTAX = 107,
+  ET_ERROR_NONFINITE_VALUE = 108,
+  ET_ERROR_DIVISION_BY_ZERO = 109,
+  ET_ERROR_NO_MEMORY = 2,
+  ET_ERROR_WRONG_FILE = 110,
+  ET_ERROR_UNKNOWN_VARIABLE = 111,
 } ET_ERROR;
 
 typedef enum {
@@ -80,7 +80,7 @@ int et_create(et **tree, ET_NODE_TYPE type, et_node_value value);
 
 int et_push(et *tree, et *subtree, int is_left);
 
-int et_build_from_string(const char *str, et **tree);
+int et_build_from_string(const char *str, et **tree, trie **variables);
 
 int et_build_from_file(FILE *file, et **tree);
 
@@ -99,3 +99,5 @@ et *et_make_operation(ET_NODE_OPERATION operation, et *left, et *right);
 int et_is_equal(et *tree_1, et *tree_2);
 
 int et_is_allowed_operation(et *node);
+
+int et_calculate(et *tree, trie *vars, double *value);

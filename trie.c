@@ -20,6 +20,7 @@ int trie_create(trie **tree, int has_value, double value) {
     for (int i = 0; i < 26; ++i) {
         node->next[i] = NULL;
     }
+    *tree = node;
     return TRIE_OK;
 }
 
@@ -28,22 +29,28 @@ int trie_set(trie *tree, char *variable, double value) {
         return TRIE_ERROR_NULL_ARGUMENT;
     }
 
+    int code;
+    int is_last = strlen(variable) == 0;
+    if (is_last) {
+        tree->has_value = 1;
+        tree->value = value;
+        return TRIE_OK;
+    }
+
     if (variable[0] - 'a' < 0 || variable[0] - 'a' > 25) {
         return TRIE_ERROR_WRONG_CHARACTER;
     }
 
-    int code;
     if (tree->next[variable[0] - 'a']) {
         code = trie_set(tree->next[variable[0] - 'a'], variable + 1, value);
         return code;
     } else {
         trie *node;
-        int is_last = strlen(variable) == 1;
-        trie_create(&node, is_last, value);
-        tree->next[variable[0] - 'a'] = node;
-        if (is_last) {
-            return 0;
+        code = trie_create(&node, is_last, value);
+        if (code) {
+            return code;
         }
+        tree->next[variable[0] - 'a'] = node;
         code = trie_set(tree->next[variable[0] - 'a'], variable + 1, value);
         return code;
     }
@@ -54,7 +61,7 @@ int trie_get(trie *tree, char *variable, double *value) {
         return TRIE_ERROR_NULL_ARGUMENT;
     }
 
-    if (strlen(variable) == 1) {
+    if (strlen(variable) == 0) {
         if (tree->has_value) {
             *value = tree->value;
             return TRIE_OK;
@@ -73,4 +80,12 @@ int trie_get(trie *tree, char *variable, double *value) {
     } else {
         return TRIE_ERROR_NOT_FOUND;
     }
+}
+
+void trie_delete(trie *tree) {
+    if (!tree) return;
+    for (int i = 0; i < 26; ++i) {
+        trie_delete(tree->next[i]);
+    }
+    free(tree);
 }
