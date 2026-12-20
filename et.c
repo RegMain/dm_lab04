@@ -18,27 +18,27 @@ int et_is_correct_node(ET_NODE_TYPE type, et_node_value value) {
 
 int et_get_node_type(et *node) {
     if (!node) {
-        return -1;
+        return ET_ERROR_GET_NODE_TYPE_NULL;
     }
     return node->type;
 }
 
 ET_NODE_OPERAND_TYPE et_get_operand_type(et *node) {
     if (!node) {
-        return -1;
+        return (ET_NODE_OPERAND_TYPE)ET_ERROR_GET_OPERAND_TYPE_NULL;
     }
     if (node->type != ET_NODE_TYPE_OPERAND) {
-        return -2;
+        return (ET_NODE_OPERAND_TYPE)ET_ERROR_GET_OPERAND_TYPE_WRONG_NODE;
     }
     return node->value.operand.type;
 }
 
 ET_NODE_OPERATION et_get_operation(et *node) {
     if (!node) {
-        return -1;
+        return (ET_NODE_OPERATION)ET_ERROR_GET_OPERATION_NULL;
     }
     if (node->type != ET_NODE_TYPE_OPERATION) {
-        return -2;
+        return (ET_NODE_OPERATION)ET_ERROR_GET_OPERATION_WRONG_NODE;
     }
     return node->value.operation;
 }
@@ -49,13 +49,13 @@ int et_is_value(et *node) {
 
 int et_get_value(et *node, double *value) {
     if (!node || !value) {
-        return 1;
+        return ET_ERROR_GET_VALUE_NULL_ARGUMENT;
     }
     if (node->type != ET_NODE_TYPE_OPERAND) {
-        return 2;
+        return ET_ERROR_GET_VALUE_WRONG_NODE;
     }
     if (node->value.operand.type != ET_NODE_OPERAND_TYPE_VAL) {
-        return 3;
+        return ET_ERROR_GET_VALUE_WRONG_OPERAND;
     }
     *value = node->value.operand.value.val;
     return 0;
@@ -63,13 +63,13 @@ int et_get_value(et *node, double *value) {
 
 int et_get_variable(et *node, char **variable) {
     if (!node || !variable) {
-        return 1;
+        return ET_ERROR_GET_VARIABLE_NULL_ARGUMENT;
     }
     if (node->type != ET_NODE_TYPE_OPERAND) {
-        return 2;
+        return ET_ERROR_GET_VARIABLE_WRONG_NODE;
     }
     if (node->value.operand.type != ET_NODE_OPERAND_TYPE_VAR) {
-        return 3;
+        return ET_ERROR_GET_VARIABLE_WRONG_OPERAND;
     }
     *variable = node->value.operand.value.var;
     return 0;
@@ -97,16 +97,16 @@ double et_perform_operation(ET_NODE_OPERATION operation, double a, double b) {
 
 int et_create(et **tree, ET_NODE_TYPE type, et_node_value value) {
     if (!tree) {
-        return 1;
+        return ET_ERROR_CREATE_NULL_OUTPUT;
     }
     if (!et_is_correct_node(type, value)) {
-        return 2;
+        return ET_ERROR_CREATE_INVALID_NODE;
     }
 
     et *node = (et *)malloc(sizeof(et));
 
     if (!node) {
-        return 3;
+        return ET_ERROR_CREATE_NO_MEMORY;
     }
 
     node->left = NULL;
@@ -139,7 +139,7 @@ int et_delete(et *tree) {
 
 int et_copy(et *node, et **copy) {
     if (!copy) {
-        return 1;
+        return ET_ERROR_COPY_NULL_OUTPUT;
     }
     *copy = NULL;
     if (!node) {
@@ -157,7 +157,7 @@ int et_copy(et *node, et **copy) {
         result->value.operand.value.var = (char *)malloc(size);
         if (!result->value.operand.value.var) {
             et_delete(result);
-            return 3;
+            return ET_ERROR_COPY_NO_MEMORY;
         }
         memcpy(result->value.operand.value.var, var, size);
     }
@@ -176,10 +176,10 @@ int et_copy(et *node, et **copy) {
 
 int et_push(et *tree, et *subtree, int is_left) {
     if (!tree) {
-        return 1;
+        return ET_ERROR_PUSH_NULL_TREE;
     }
     if (!subtree) {
-        return 2;
+        return ET_ERROR_PUSH_NULL_SUBTREE;
     }
 
     if (!tree->left && is_left) {
@@ -191,7 +191,7 @@ int et_push(et *tree, et *subtree, int is_left) {
         return 0;
     }
 
-    return 3;
+    return ET_ERROR_PUSH_OCCUPIED_CHILD;
 }
 
 
@@ -403,7 +403,7 @@ static int et_parse(const char *p, char *operators, stack_t **values) {
 
 int et_make_constant_operand(et *tree, double value) {
     if (!tree) {
-        return 1;
+        return ET_ERROR_MAKE_CONSTANT_NULL_TREE;
     }
     if (tree->type == ET_NODE_TYPE_OPERAND && tree->value.operand.type == ET_NODE_OPERAND_TYPE_VAR) {
         if (tree->value.operand.value.var) {
@@ -418,8 +418,7 @@ int et_make_constant_operand(et *tree, double value) {
     return 0;
 }
 
-// Takes ownership of both children, including on failure.
-static et *et_make_operation(ET_NODE_OPERATION operation, et *left, et *right) {
+et *et_make_operation(ET_NODE_OPERATION operation, et *left, et *right) {
     int binary = (operation >= ET_NODE_OPERATION_ADD && operation <= ET_NODE_OPERATION_DIF) ||
                  operation == ET_NODE_OPERATION_LOG;
     et_node_value value;
@@ -491,7 +490,7 @@ static void et_replace_with_constant(et *tree, double value) {
 }
 
 static int et_df_inner(et *tree, char *var) {
-    if (!tree || !var || !strcmp(var, "")) {
+    if (!tree || !var) {
         return 0;
     }
 
@@ -610,18 +609,22 @@ static int et_df_inner(et *tree, char *var) {
             break;
         }
         case ET_NODE_OPERATION_DIF: {
-            if (et_get_node_type(tree->left) == ET_NODE_TYPE_OPERATION && et_get_operation(tree->left) == ET_NODE_OPERATION_DIF) {
-                code = et_df(tree->left, tree->left->right->value.operand.value.var);
-                if (code) {
-                    return code;
-                }
+            et *left = tree->left, *right = tree->right;
+            char *dif_var;
+            if (!left || et_get_variable(right, &dif_var) || !dif_var || !*dif_var) {
+                return 2;
             }
-            et_delete(tree->right);
-            et *to_free = tree->left;
-            *tree = *tree->left;
-            code = et_df_inner(tree, var);
-            free(to_free);
-            return code ? code : 0;
+            code = et_df_inner(left, dif_var);
+            if (code) {
+                return code;
+            }
+            *tree = *left;
+            free(left);
+            if (*var) {
+                code = et_df_inner(tree, var);
+            }
+            et_delete(right);
+            return code;
         }
         case ET_NODE_OPERATION_POW: {
             double exponent;
@@ -1055,15 +1058,15 @@ int et_reduce(et *tree) {
 
 int et_build_from_string(const char *str, et **tree) {
     if (!tree) {
-        return 1;
+        return ET_ERROR_BUILD_NULL_ARGUMENT;
     }
     *tree = NULL;
     if (!str) {
-        return 1;
+        return ET_ERROR_BUILD_NULL_ARGUMENT;
     }
     char *operators = (char *)malloc(strlen(str) + 1);
     if (!operators) {
-        return 3;
+        return ET_ERROR_BUILD_NO_MEMORY;
     }
     stack_t *values = NULL;
     int code = et_parse(str, operators, &values);
