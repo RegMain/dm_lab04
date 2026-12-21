@@ -6,7 +6,7 @@
 #include <math.h>
 #include <string.h>
 
-const int ET_MAX_AMOUNT_OF_SYMBOLS_IN_FILE = 5000;
+const int ET_MAX_AMOUNT_OF_SYMBOLS_IN_EXPRESSION = 5000;
 const double ET_EPS = 1e-10;
 
 int et_is_correct_node(ET_NODE_TYPE type, et_node_value value) {
@@ -474,7 +474,35 @@ int et_is_equal(et *tree_1, et *tree_2) {
            et_is_equal(tree_1->left, tree_2->left) && et_is_equal(tree_1->right, tree_2->right);
 }
 
-int et_is_allowed_operation(et *node) {
+int et_is_allowed_value(double value) {
+    return isfinite(value) ? ET_OK : ET_ERROR_NONFINITE_VALUE;
+}
+
+int et_is_allowed_operation(ET_NODE_OPERATION operation, double a, double b) {
+
+    int code = et_is_allowed_value(a);
+    if (operation == ET_NODE_OPERATION_ADD || operation == ET_NODE_OPERATION_SUB ||
+        operation == ET_NODE_OPERATION_DIV || operation == ET_NODE_OPERATION_POW ||
+        operation == ET_NODE_OPERATION_DIF || operation == ET_NODE_OPERATION_LOG) {
+        code |= et_is_allowed_value(b);
+    }
+    if (code) {
+        return code;
+    }
+
+    if (operation == ET_NODE_OPERATION_DIV || operation == ET_NODE_OPERATION_MINV) {
+        double problem = operation == ET_NODE_OPERATION_DIV ? b : a;
+        return (fabs(problem) < ET_EPS) ? ET_ERROR_DIVISION_BY_ZERO : ET_OK;
+    }
+
+    if (operation == ET_NODE_OPERATION_CTG) {
+        return (fabs(sin(a)) < ET_EPS) ? ET_ERROR_DIVISION_BY_ZERO : ET_OK;
+    }
+
+    return ET_OK;
+}
+
+int et_is_allowed_node(et *node) {
     if (!node) {
         return ET_ERROR_NULL_ARGUMENT;
     }
@@ -485,21 +513,16 @@ int et_is_allowed_operation(et *node) {
             return isfinite(value) ? ET_OK : ET_ERROR_NONFINITE_VALUE;
         }
         return ET_ERROR_EXPECTED_VALUE;
-    }
-
-    if (et_get_operation(node) == ET_NODE_OPERATION_DIV) {
-        return (et_is_value(node->right) && fabs(node->right->value.operand.value.val) < ET_EPS) ? ET_ERROR_DIVISION_BY_ZERO : ET_OK;
-    }
-
-    if (et_get_operation(node) == ET_NODE_OPERATION_CTG) {
-        double value;
-        if (et_get_value(node->left, &value)) {
-            return 0;
+    } else if (node->type == ET_NODE_TYPE_OPERATION) {
+        double left = 0, right = 0;
+        ET_NODE_OPERATION operation = et_get_operation(node);
+        if (node->right && et_get_value(node->right, &right)) return ET_OK;
+        if (et_get_value(node->left, &left)) {
+            if (operation != ET_NODE_OPERATION_DIV || !node->right) return ET_OK;
         }
-        return (fabs(sin(value)) < ET_EPS) ? ET_ERROR_DIVISION_BY_ZERO : ET_OK;
+        return et_is_allowed_operation(operation, left, right);
     }
-
-    return 0;
+    return ET_ERROR_INVALID_NODE;
 }
 
 static void et_replace_with_constant(et *tree, double value) {
@@ -693,7 +716,7 @@ static int et_df_inner(et *tree, char *var) {
                     return code;
                 }
                 factor = et_make_operation(ET_NODE_OPERATION_MUL, coefficient,
-                                          et_make_operation(ET_NODE_OPERATION_POW, base, degree));
+                    et_make_operation(ET_NODE_OPERATION_POW, base, degree));
                 if (!factor) {
                     return ET_ERROR_NO_MEMORY;
                 }
@@ -828,7 +851,7 @@ int et_reduce(et *tree) {
     if (code_right) {
         return code_right;
     }
-    int code_node = et_is_allowed_operation(tree);
+    int code_node = et_is_allowed_node(tree);
     if (code_node) {
         return code_node;
     }
@@ -1137,8 +1160,8 @@ int et_build_from_file(FILE *file, et **tree) {
     if (!file) {
         return ET_ERROR_NULL_ARGUMENT;
     }
-    char s[ET_MAX_AMOUNT_OF_SYMBOLS_IN_FILE];
-    if (!fgets(s, ET_MAX_AMOUNT_OF_SYMBOLS_IN_FILE, file)) {
+    char s[ET_MAX_AMOUNT_OF_SYMBOLS_IN_EXPRESSION];
+    if (!fgets(s, ET_MAX_AMOUNT_OF_SYMBOLS_IN_EXPRESSION, file)) {
         return ET_ERROR_WRONG_FILE;
     }
     return et_build_from_string(s, tree, NULL);
@@ -1156,14 +1179,14 @@ int et_calculate(et *tree, trie *vars, double *value) {
     int code = 0;
     if (et_get_node_type(tree) == ET_NODE_TYPE_OPERAND) {
         if (et_get_operand_type(tree) == ET_NODE_OPERAND_TYPE_VAL) {
-            et_get_value(tree, value);
+            code = et_get_value(tree, value);
         } else {
             code = trie_get(vars, tree->value.operand.value.var, value);
         }
-        return code;
+        return code ? code : et_is_allowed_value(*value);
     }
 
-    double res_left, res_right = 0;
+    double res_left = 0, res_right = 0;
     code = et_calculate(tree->left, vars, &res_left);
     if (code) {
         return code;
@@ -1172,6 +1195,10 @@ int et_calculate(et *tree, trie *vars, double *value) {
     if (code) {
         return code;
     }
+    code = et_is_allowed_operation(et_get_operation(tree), res_left, res_right);
+    if (code) {
+        return code;
+    }
     *value = et_perform_operation(et_get_operation(tree), res_left, res_right);
-    return ET_OK;
+    return et_is_allowed_value(*value);
 }

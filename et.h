@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include "trie.h"
 
+extern const double ET_EPS;
+
 typedef enum {
   ET_OK = 0,
   ET_ERROR_NULL_ARGUMENT = 1,
@@ -98,6 +100,10 @@ et *et_make_operation(ET_NODE_OPERATION operation, et *left, et *right);
 
 int et_is_equal(et *tree_1, et *tree_2);
 
-int et_is_allowed_operation(et *node);
+int et_is_allowed_value(double value);
+
+int et_is_allowed_operation(ET_NODE_OPERATION operation, double a, double b);
+
+int et_is_allowed_node(et *node);
 
 int et_calculate(et *tree, trie *vars, double *value);
