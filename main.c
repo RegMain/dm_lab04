@@ -20,7 +20,9 @@ int main(void) {
     int c;
     while ((c = getchar()) != '\n' && c != EOF) {}
     printf("Введите выражение (не более 5 тысяч символов):\n");
-    if (!fgets(expression, sizeof expression, stdin)) return 1;
+    if (!fgets(expression, sizeof(expression), stdin)) {
+        return 1;
+    }
     expression[strcspn(expression, "\n")] = '\0';
     if (strlen(expression) > 5000) {
       fprintf(stderr, "Выражение длиннее 5000 символов\n");
@@ -55,11 +57,17 @@ int main(void) {
   } else if (mode == 2) {
     int is_exponent, n;
     printf("Введите имя переменной (не более 100 символов):\n");
-    if (scanf("%100s", var) != 1) return 1;
+    if (scanf("%100s", var) != 1) {
+        return 1;
+    }
     printf("Тип производящей функции: 0 — обычная, 1 — экспоненциальная:\n");
-    if (scanf("%d", &is_exponent) != 1 || (is_exponent != 0 && is_exponent != 1)) return 1;
+    if (scanf("%d", &is_exponent) != 1 || (is_exponent != 0 && is_exponent != 1)) {
+        return 1;
+    }
     printf("Введите количество членов последовательности:\n");
-    if (scanf("%d", &n) != 1 || n < 1) return 1;
+    if (scanf("%d", &n) != 1 || n < 1) {
+        return 1;
+    }
     double *array = calloc(n, sizeof *array);
     if (!array) {
         return ET_ERROR_NO_MEMORY;
