@@ -39,7 +39,9 @@ int main(void) {
       printf("Введите значения используемых переменных (при необходимости)\nФормат: x 5, длина имени не более 100 символов\nВведите ! для окончания ввода\n");
     }
     while (!code && scanf("%100s", var) == 1) {
-      if (!strcmp(var, "!")) break;
+      if (!strcmp(var, "!")) {
+          break;
+      }
       if (scanf("%lf", &value) != 1) {
         code = ET_ERROR_SYNTAX;
         break;
